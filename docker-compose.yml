@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  seller:
+    build: .
+    command: seller
+    ports:
+      - "4021:4021"
+    environment:
+      - WALLET_ADDRESS=${WALLET_ADDRESS}
+      - API_URL=${API_URL:-https://bff.barn.cow.fi/1/tokens/0xAf5191B0De278C7286d6C7CC6ab6BB8A73bA2Cd6/usdPrice}
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:4021/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  buyer:
+    build: .
+    command: buyer
+    ports:
+      - "4022:4022"
+    environment:
+      - PRIVATE_KEY=${PRIVATE_KEY}
+      - SERVER_URL=http://seller:4021/data
+    depends_on:
+      seller:
+        condition: service_healthy
+
